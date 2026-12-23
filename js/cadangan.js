@@ -18,7 +18,13 @@ export function dariBase64(s) {
 // berkas: Map id -> Uint8Array. Hasilnya potongan teks untuk Blob.
 export function susunCadangan(s, berkas, at) {
   const isi = [];
-  for (const store of STORES) for (const row of s[store].values()) isi.push(JSON.stringify([store, row, ...(store === 'gambar' ? [keBase64(berkas.get(row.id))] : [])]));
+  for (const store of STORES) {
+    for (const row of s[store].values()) {
+      if (store !== 'gambar') { isi.push(JSON.stringify([store, row])); continue; }
+      const d = berkas.get(row.id);
+      isi.push(JSON.stringify(jpegBenar(d) && d.length === row.ukuran ? [store, row, keBase64(d)] : ['rusak', { store, row }]));
+    }
+  }
   for (const [k, v] of Object.entries(s.kv)) if (k !== 'backup') isi.push(JSON.stringify(['kv', { k, v }]));
   for (const x of s.rusak) isi.push(JSON.stringify(['rusak', x]));
   const bagian = [`{"app":"${APP}","versi":${VERSI_CADANGAN},"at":${at},"jumlah":${isi.length},"baris":[\n`];

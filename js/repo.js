@@ -432,10 +432,13 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
       return { potongan, tanda };
     },
     // p: hasil bacaCadangan. Semua diganti dalam satu transaksi, atau tidak sama sekali.
-    pulihkan: (p) => tulis(async (w) => {
+    pulihkan: (p) => tulis(async (w, s) => {
       if (contoh) tolak('Keluar dari contoh dulu untuk memulihkan cadangan.');
       for (const store of S.SEMUA_STORE) await w.clear(store);
-      for (const store of STORES) await w.putMany(store, [...p.data[store].values()]);
+      for (const store of STORES) {
+        // versi dinaikkan, supaya isian lama di tab lain tidak dianggap isian terbaru
+        await w.putMany(store, [...p.data[store].values()].map((r) => ({ ...r, v: Math.max(r.v, (s[store].get(r.id)?.v || 0) + 1) })));
+      }
       await w.putMany('berkas', [...p.berkas].map(([id, data]) => ({ id, data })));
       if (p.kv.urut) await w.put('kv', { k: 'urut', v: p.kv.urut });
       return {};

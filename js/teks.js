@@ -8,6 +8,9 @@ export const rapikan = (s) => utuh(s).replace(/\s+/g, ' ').replace(/[\u0000-\u00
 // Banyak baris: pindah baris dipertahankan, paling banyak satu baris kosong berturut-turut.
 export const rapikanBaris = (s) => utuh(s).replace(/\r\n?/g, '\n').split('\n').map(rapikan).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 
+// Menutup potongan kalimat sebelum disambung dengan kalimat berikutnya.
+export const titik = (t) => (/[.!?]["')]*$/.test(t) ? t : `${t}.`);
+
 // Teks yang kepanjangan ditolak, tidak dipotong diam-diam.
 function ukur(t, n, label, wajib) {
   if (wajib && !t) tolak(`${label} belum diisi.`);
@@ -28,7 +31,7 @@ export function tautanBenar(s) {
 }
 export function isiTautan(x, n, label) {
   const t = isiTeks(x, n, label);
-  if (t && !tautanBenar(t)) tolak(`${label} harus alamat lengkap yang diawali https:// atau http://, tanpa spasi.`);
+  if (t && !tautanBenar(t)) tolak(`${label} harus alamat lengkap yang diawali https:// atau http:// dan tanpa spasi.`);
   return t;
 }
 

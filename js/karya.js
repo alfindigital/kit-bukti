@@ -1,5 +1,6 @@
 // Studi kasus: selisih hasil, pencarian nama klien, penahan ekspor, dan susunan dokumennya. Murni.
 import { tulisDesimal, tulisPersen } from './angka.js';
+import { titik } from './teks.js';
 import { KERJA, SISI, IZIN_GAMBAR } from './skema.js';
 
 const satuanPersen = (s) => /^(%|persen)$/i.test(s.trim());
@@ -18,7 +19,7 @@ export function kalimatHasil(h) {
   const isi = h.sebelum === null ? `${nilai(h.sesudah, h.satuan)} sesudah proyek, nilai sebelumnya tidak dicatat`
     : h.sesudah === null ? `${nilai(h.sebelum, h.satuan)} sebelum proyek, nilai sesudahnya tidak dicatat`
       : `${nilai(h.sebelum, h.satuan)} menjadi ${nilai(h.sesudah, h.satuan)} sesudah proyek, ${tulisSelisih(h)}`;
-  return `${h.nama}: ${isi}.${h.periode ? ` Periode: ${h.periode}.` : ''}${h.sumber ? ` Sumber: ${h.sumber}.` : ''}`;
+  return `${h.nama}: ${isi}.${h.periode ? ` Periode: ${titik(h.periode)}` : ''}${h.sumber ? ` Sumber: ${titik(h.sumber)}` : ''}`;
 }
 
 // ---------- nama klien ----------
@@ -84,7 +85,7 @@ export function dokKarya(r, gambar, contoh = false) {
   bagian('Peran saya', r.peran);
   butir('Yang saya kerjakan', r.saya);
   butir('Yang dikerjakan tim atau orang lain', r.orang);
-  butir('Keputusan penting', r.keputusan.map((k) => `${k.apa}${k.alasan ? ` Alasannya: ${k.alasan}` : ''}`));
+  butir('Keputusan penting', r.keputusan.map((k) => (k.alasan ? `${titik(k.apa)} Alasannya: ${k.alasan}` : k.apa)));
   const boleh = gambarBoleh(gambar);
   for (const sisi of ['sebelum', 'sesudah']) {
     const g = boleh.filter((x) => x.sisi === sisi);

@@ -1,13 +1,15 @@
-// Menjalankan semua tes dua kali: zona waktu Jakarta dan zona waktu di belakang UTC.
-import { spawnSync } from 'node:child_process';
+// Menjalankan semua tes di dua zona waktu sekaligus: Jakarta, dan satu yang di belakang UTC.
+import { spawn } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const files = readdirSync(new URL('../tests', import.meta.url)).filter((f) => f.endsWith('.test.js')).map((f) => 'tests/' + f);
-
-for (const TZ of ['Asia/Jakarta', 'America/New_York']) {
-  console.log(`\n=== Zona waktu ${TZ} ===`);
-  const run = spawnSync(process.execPath, ['--test', ...files], { cwd: root, stdio: 'inherit', env: { ...process.env, TZ } });
-  if (run.status !== 0) process.exit(run.status || 1);
-}
+const jalan = (TZ) => new Promise((ok) => {
+  const p = spawn(process.execPath, ['--test', ...files], { cwd: root, env: { ...process.env, TZ } });
+  let isi = '';
+  for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { isi += d; });
+  p.on('close', (kode) => { console.log(`\n=== Zona waktu ${TZ} ===\n${isi}`); ok(kode); });
+});
+const hasil = await Promise.all(['Asia/Jakarta', 'America/New_York'].map(jalan));
+process.exit(hasil.every((k) => k === 0) ? 0 : 1);

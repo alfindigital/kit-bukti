@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dunia } from './bantu.js';
-import { petaKeadaan, terpengaruh, segeraHabis } from '../js/hitung.js';
+import { petaKeadaan, terpengaruh, segeraHabis, jumlahPemakai } from '../js/hitung.js';
 
 function acak(benih) { let x = benih >>> 0; return () => { x = (x + 0x6d2b79f5) >>> 0; let t = x; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const BULAN = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -160,6 +160,10 @@ async function satu(benih, langkah) {
   for (let i = 0; i < langkah; i += 1) {
     const pilih = i < 8 ? (i % 2 ? 'klaim' : 'bukti') : r() < 0.05 ? 'materi' : r() < 0.2 ? 'bereskan' : salah(nama.filter((x) => (x === 'klaim' ? klaim.size < 7 : x === 'bukti' ? bukti.size < 9 : true)));
     await buat[pilih]();
+    if (!(i % 20)) {
+      const n = jumlahPemakai(await w.s());
+      for (const id of klaim.keys()) assert.equal(n.get(id) || 0, [...materi.values()].filter((m) => m.klaim.includes(id)).length);
+    }
     const s = i % 10 ? await w.s() : await w.lain().muat(); // kadang lewat tab lain, tanpa ingatan
     for (const n of [hari, hari + int(45)]) {
       const teks = teksHari(n), peta = petaKeadaan(s, teks);

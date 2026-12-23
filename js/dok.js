@@ -33,7 +33,7 @@ main{max-width:720px;margin:0 auto;padding:24px 16px 48px}
 h1{font-size:1.9rem;line-height:1.2;margin:0 0 12px}h2{font-size:1.2rem;margin:28px 0 6px;padding-top:10px;border-top:2px solid #17171b}
 p{margin:8px 0;white-space:pre-line}ul{margin:8px 0;padding-left:22px}li{margin:4px 0}
 figure{margin:12px 0}img{max-width:100%;height:auto;border:1px solid #c9c9cf}figcaption,.kecil{color:#55555e;font-size:.92rem}
-@page{size:A4 portrait;margin:15mm}@media print{body{font-size:11pt}main{padding:0;max-width:none}figure,li{break-inside:avoid}h2{break-after:avoid}img{max-height:170mm;width:auto}}`;
+@page{size:A4 portrait;margin:15mm}@media print{body{font-size:11pt}main{padding:0;max-width:none}figure,li{break-inside:avoid}h2{break-after:avoid}img{max-height:100mm;width:auto}}`;
 // gambar: Map id -> base64 JPEG. Gambar yang tidak ada di peta tidak ditulis sama sekali.
 export function keHtml(dok, judul, gambar = new Map()) {
   const isi = dok.map((b) => {

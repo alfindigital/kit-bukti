@@ -104,6 +104,15 @@ export const pemakaiKlaim = (s, id) => ({
   panduan: [...s.panduan.values()].filter((p) => p.boleh.some((b) => b.klaim === id)),
 });
 
+// Banyak materi dan naskah yang memakai tiap klaim, dihitung sekali jalan untuk daftar.
+export function jumlahPemakai(s) {
+  const n = new Map();
+  const catat = (ids) => { for (const id of new Set(ids)) if (id) n.set(id, (n.get(id) || 0) + 1); };
+  for (const m of s.materi.values()) catat(klaimMateri(m));
+  for (const x of s.naskah.values()) catat(x.baris.map((b) => b.klaim));
+  return n;
+}
+
 // ---------- naskah ----------
 const JANJI = /\d|%|(?:^|[^\p{L}\p{N}])(?:paling|nomor satu|terbaik|termurah|tercepat|terlaris|dijamin|garansi|bergaransi|pasti|gratis|persen|selalu berhasil)(?![\p{L}\p{N}])/iu;
 export const mungkinJanji = (teks) => JANJI.test(teks);

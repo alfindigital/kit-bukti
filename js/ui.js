@@ -64,6 +64,16 @@ export function tandaSibuk(on) {
   const el = document.getElementById('sibuk');
   if (el) el.hidden = !on;
 }
+// Daftar panjang digambar bertahap. Jumlah seluruhnya selalu disebut di judul bagiannya.
+export function bertahap(id, kelas, l, satu, awal = 60) {
+  const wadah = h('div', {});
+  const gambar = (n, fokus) => {
+    fill(wadah, h('ul', { class: kelas }, l.slice(0, n).map(satu)), l.length > n ? button(`Tampilkan ${Math.min(200, l.length - n)} lagi dari ${l.length}`, () => gambar(n + 200, n), '', { id }) : null);
+    if (fokus !== undefined) wadah.querySelector('ul').children[fokus]?.querySelector('a')?.focus();
+  };
+  gambar(awal);
+  return wadah;
+}
 // Dialog. tombol: [label, aksi, kelas]. Aksi boleh async; galat tampil di dalam dialog yang tetap terbuka.
 export function dialog(title, content, tombol = [], batal = 'Batal') {
   const dlg = document.getElementById('dlg');

@@ -1,8 +1,8 @@
 // Klaim: daftar menurut keadaan hari ini, satu klaim dengan bukti dan persetujuannya, dan isiannya.
-import { h, fill, button, link, hint, note, actions, judul, section, subMenu, kembali, daftarAlasan, stabilo, field, teks, pilih, radio, waktu } from './ui.js';
+import { h, fill, bertahap, button, link, hint, note, actions, judul, section, subMenu, kembali, daftarAlasan, stabilo, field, teks, pilih, radio, waktu } from './ui.js';
 import { app, aksi, draf, mulaiContoh } from './ctx.js';
 import { halamanIsian, tombolHapus, tidakAda } from './form.js';
-import { petaKeadaan, segeraHabis, terpengaruh, kodeKlaim, pemakaiKlaim, tayang } from './hitung.js';
+import { petaKeadaan, segeraHabis, terpengaruh, kodeKlaim, pemakaiKlaim, jumlahPemakai, tayang } from './hitung.js';
 import { tulisHari } from './tanggal.js';
 import { JENIS_JANJI, NILAI, STATUS, MASA, MAKS } from './skema.js';
 
@@ -11,9 +11,7 @@ export const tombolContoh = () => (app.contoh ? null : button('Lihat data contoh
 export const rinciAlasan = (x) => x.alasan.map((a) => (a.rinci.length ? `${a.teks}: ${a.rinci.join('; ')}` : a.teks));
 const LENGKAP = 'Lengkap menurut catatanmu';
 
-function baris(s, x, k, hari) {
-  const p = pemakaiKlaim(s, k.id);
-  const pakai = p.materi.length + p.naskah.length;
+function baris(pakai, x, k, hari) {
   return h('li', { class: 'klaim' },
     h('span', { class: 'kode' }, kodeKlaim(k)),
     h('div', { class: 'klaim-isi' },
@@ -25,9 +23,9 @@ function baris(s, x, k, hari) {
 }
 
 export function daftarTerpengaruh(l) {
-  return h('ul', { class: 'daftar' }, l.map(({ m, halangan }) => h('li', {}, h('div', {},
+  return bertahap('lagi-kena', 'daftar', l, ({ m, halangan }) => h('li', {}, h('div', {},
     h('a', { href: `#/materi/${m.id}`, class: 'nama', id: `kena-${m.id}` }, m.nama), m.tempat ? h('small', {}, m.tempat) : null,
-    daftarAlasan(halangan.map((x) => `${x.kode}: ${x.alasan.join(', ')}`))))));
+    daftarAlasan(halangan.map((x) => `${x.kode}: ${x.alasan.join(', ')}`)))), 20);
 }
 
 export function viewKlaim(s) {
@@ -43,27 +41,29 @@ export function viewKlaim(s) {
   const produk = [...new Map(semua.map((k) => [k.produk.toLowerCase(), k.produk])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'id'));
   const d = draf('cari-klaim', () => ({ kata: '', produk: '' }));
   const kena = terpengaruh(s, peta, hari);
+  const pakai = jumlahPemakai(s);
+  const satu = (k) => baris(pakai.get(k.id) || 0, peta.get(k.id), k, hari);
   const isi = h('div', {});
   const gambar = () => {
     const kata = d.kata.trim().toLowerCase();
     const cocok = semua.filter((k) => (!d.produk || k.produk.toLowerCase() === d.produk) && (!kata || `${kodeKlaim(k)} ${k.kalimat} ${k.produk} ${k.syarat}`.toLowerCase().includes(kata)));
     const aktif = cocok.filter((k) => !k.arsip);
     const x = (k) => peta.get(k.id);
-    const kelompok = (nama, l, ket) => (l.length ? section(`${nama} (${l.length})`, ket ? hint(ket) : null, h('ul', { class: 'klaim-daftar' }, l.map((k) => baris(s, x(k), k, hari)))) : null);
+    const kelompok = (id, nama, l, ket) => (l.length ? section(`${nama} (${l.length})`, ket ? hint(ket) : null, bertahap(`lagi-${id}`, 'klaim-daftar', l, satu)) : null);
     const arsip = cocok.filter((k) => k.arsip);
     fill(isi,
-      kelompok('Belum lengkap', aktif.filter((k) => !x(k).lengkap)),
-      kelompok('Habis dalam 30 hari', aktif.filter((k) => segeraHabis(x(k), hari)).sort((a, b) => (x(a).habis < x(b).habis ? -1 : 1)), 'Masih lengkap sekarang, tetapi bukti atau persetujuannya segera habis.'),
-      kelompok(LENGKAP, aktif.filter((k) => x(k).lengkap && !segeraHabis(x(k), hari))),
+      kelompok('belum', 'Belum lengkap', aktif.filter((k) => !x(k).lengkap)),
+      kelompok('habis', 'Habis dalam 30 hari', aktif.filter((k) => segeraHabis(x(k), hari)).sort((a, b) => (x(a).habis < x(b).habis ? -1 : 1)), 'Masih lengkap sekarang, tetapi bukti atau persetujuannya segera habis.'),
+      kelompok('lengkap', LENGKAP, aktif.filter((k) => x(k).lengkap && !segeraHabis(x(k), hari))),
       aktif.length ? null : hint(semua.length ? 'Tidak ada klaim yang cocok.' : 'Belum ada klaim.'),
-      arsip.length ? h('details', { id: 'arsip-klaim' }, h('summary', {}, `Diarsipkan (${arsip.length})`), h('ul', { class: 'klaim-daftar' }, arsip.map((k) => baris(s, x(k), k, hari)))) : null);
+      arsip.length ? h('details', { id: 'arsip-klaim' }, h('summary', {}, `Diarsipkan (${arsip.length})`), bertahap('lagi-arsip', 'klaim-daftar', arsip, satu)) : null);
   };
   gambar();
   const cari = teks('cari', d, 'kata', { type: 'search', placeholder: 'Kode atau kata' });
   cari.addEventListener('input', gambar);
   return [menuKlaim('klaim'), judul('Klaim', link('Tambah klaim', '#/klaim/baru', 'btn--primary', { id: 'tambah-klaim' })),
     kena.length ? section(`Sedang tayang, klaimnya belum lengkap (${kena.length})`, h('div', { class: 'gawat' }, daftarTerpengaruh(kena))) : null,
-    h('div', { class: 'baris-isian' }, field('Cari', cari),
+    h('div', { class: 'baris-isian layar' }, field('Cari', cari),
       produk.length > 1 ? field('Produk', pilih('saring-produk', d, 'produk', [['', 'Semua produk'], ...produk], gambar)) : null),
     isi];
 }

@@ -184,7 +184,7 @@ dialog::backdrop { background: rgb(10 10 16 / 0.6); }
   :root, :root[data-theme="gelap"], :root:not([data-theme="terang"]) { color-scheme: light; --bg: #ffffff; --surface: #ffffff; --ink: #000000; --muted: #333333; --line: #888888; --bad: #000000; --bad-bg: #ffffff; --note-bg: #ffffff; --stabilo: #ffffff; --on-stabilo: #000000; }
   body { background: #ffffff; padding: 0; font-size: 10.5pt; }
   #banners, main { max-width: none; padding: 0; }
-  .atas, .sub, .remah, .kabar, .sibuk, .skip, dialog, .btn, .actions, .baris-tambah, input[type="search"], input[type="file"] { display: none !important; }
+  .atas, .sub, .remah, .kabar, .sibuk, .skip, dialog, .btn, .actions, .baris-tambah, .layar, input[type="file"] { display: none !important; }
   .banner:not(.banner--contoh) { display: none !important; }
   /* halaman berisi dokumen: hanya dokumennya. Halaman lain: isi halamannya tanpa menu dan tombol. */
   .ada-dok #banners, .ada-dok main > :not(.dok):not(.hanya-cetak), .ada-dok .dok--tahan { display: none !important; }
@@ -193,5 +193,5 @@ dialog::backdrop { background: rgb(10 10 16 / 0.6); }
   .luar { display: inline; }
   .klaim, .daftar > li, tr, figure, .satu, .dok li { break-inside: avoid; }
   h2, h3 { break-after: avoid; }
-  .foto { max-height: 170mm; }
+  .foto { max-height: 100mm; }
 }

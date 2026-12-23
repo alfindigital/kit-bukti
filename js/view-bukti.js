@@ -37,7 +37,7 @@ export function viewBukti(s) {
   gambar();
   const cari = teks('cari', d, 'kata', { type: 'search', placeholder: 'Judul atau letak berkas' });
   cari.addEventListener('input', gambar);
-  return [menuKlaim('bukti'), judul('Bukti', link('Tambah bukti', '#/bukti/baru', 'btn--primary', { id: 'tambah-bukti' })), semua.length ? field('Cari', cari) : null, isi];
+  return [menuKlaim('bukti'), judul('Bukti', link('Tambah bukti', '#/bukti/baru', 'btn--primary', { id: 'tambah-bukti' })), semua.length ? h('div', { class: 'layar' }, field('Cari', cari)) : null, isi];
 }
 
 export function viewSatuBukti(s, [id]) {

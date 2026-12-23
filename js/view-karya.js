@@ -37,7 +37,7 @@ export function viewSatuKarya(s, [id]) {
         h('small', { class: g.izin === 'ada' ? null : 'merah' }, `${IZIN_GAMBAR[g.izin]}${g.izin === 'ada' ? '' : ', tidak ikut ekspor'}. ${tulisBulat(Math.ceil(g.ukuran / 1000))} KB.`),
         actions(button('Ubah', () => formGambar('karya', id, g), 'btn--small', { id: `ubah-g-${i}`, 'aria-label': `Ubah gambar ${i + 1}` }), button('Hapus', () => hapusGambar(g), 'btn--small btn--bahaya', { id: `hapus-g-${i}`, 'aria-label': `Hapus gambar ${i + 1}` }))))) : hint('Belum ada gambar.'),
       actions(button('Tambah gambar', () => formGambar('karya', id), '', { id: 'tambah-gambar' }))),
-    actions(tombolHapus('karya', r, 'studi kasus ini', '#/karya'))];
+    actions(tombolHapus('karya', r, 'studi kasus ini', '#/karya', 'Hapus studi kasus'))];
 }
 
 export function viewPratinjau(s, [id]) {

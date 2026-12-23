@@ -103,7 +103,7 @@ export function konfirmasi(judul, pesan, tombol, fn, kabar, kelas = 'btn--bahaya
   dialog(judul, h('p', {}, pesan), [[tombol, () => dalamDialog(fn, kabar), kelas]]);
 }
 // Hapus dengan konfirmasi, lalu tawarkan Urungkan.
-export const tombolHapus = (store, r, sebutan, pulang) => button('Hapus', () => konfirmasi(`Hapus ${sebutan}?`, 'Bisa diurungkan selama kamu belum menghapus yang lain atau menutup halaman ini.', 'Hapus', async () => {
+export const tombolHapus = (store, r, sebutan, pulang, label = 'Hapus') => button(label, () => konfirmasi(`Hapus ${sebutan}?`, 'Bisa diurungkan selama kamu belum menghapus yang lain atau menutup halaman ini.', 'Hapus', async () => {
   const x = await app.repo.hapus(store, r.id, r.v);
   hooks.urung(`${sebutan[0].toUpperCase()}${sebutan.slice(1)} dihapus.`, () => app.repo.urungkan(x));
   history.replaceState(null, '', pulang);

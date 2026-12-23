@@ -16,7 +16,7 @@ const taruh = (box, k, v) => { try { if (v) box().setItem(k, v); else box().remo
 const lokal = () => localStorage;
 const sesiTab = () => sessionStorage;
 
-export const hooks = { render: async () => {}, kabar() {}, lain() {}, urung() {}, ganti() {} };
+export const hooks = { render: async () => {}, kabar() {}, lain() {}, urung() {}, buangUrung() {}, ganti() {} };
 const saluran = 'BroadcastChannel' in self ? new BroadcastChannel('kitbukti') : null;
 export const app = { db: null, repo: null, contoh: false, persisted: false };
 

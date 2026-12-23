@@ -82,7 +82,7 @@ test('setiap nama ekspor modul lain yang dipakai memang diimpor', () => {
   const semua = new Map();
   for (const f of js) for (const [, n] of read(f).matchAll(/^export\s+(?:async\s+)?(?:function\*?|const|let|class)\s+(\w+)/gm)) semua.set(n, f);
   for (const f of js) {
-    const src = read(f).replace(/\/\/.*$/gm, '').replace(/'[^'\n]*'|`[^`$]*`/g, "''");
+    const src = read(f).replace(/\/\/.*$/gm, '').replace(/'[^'\n]*'|`[^`$\n]*`/g, "''");
     const punya = new Set([...read(f).matchAll(/(?:const|let|function\*?|class)\s+(\w+)/g)].map((m) => m[1]));
     for (const [, names] of src.matchAll(/^(?:import|export)\s*\{([^}]*)\}/gm)) for (const n of names.split(',')) punya.add(n.trim().split(/\s+as\s+/).at(-1));
     for (const [n, asal] of semua) {

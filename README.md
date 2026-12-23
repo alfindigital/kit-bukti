@@ -36,7 +36,7 @@ Klaim yang sudah dipakai materi, naskah, atau panduan tidak bisa dihapus, hanya 
 
 - Persen dihitung dari nilai sebelum. Kalau nilai sebelumnya 0 atau kosong, persennya tidak ditulis. Selisih satuan % ditulis sebagai poin persen.
 - Hanya gambar berizin "ada" yang ikut ke HTML dan cetakan.
-- Kalau nama klien tidak boleh disebut, ekspor ditahan selama nama itu masih tertulis di isian, tautan, keterangan gambar, atau nama berkas. Yang dicari hanya tulisan yang sama. Singkatan, nama orang, dan tulisan di dalam gambar tidak ikut dicari, jadi lihat sendiri pratinjaunya.
+- Kalau nama klien tidak boleh disebut, ekspor ditahan selama nama itu masih tertulis di isian, tautan, keterangan gambar, atau nama berkas. Sebutan seperti PT, CV, dan Toko di depan nama diabaikan. Kalau hanya sebagian nama yang tertulis, aplikasi memberi tahu tetapi tidak menahan. Singkatan, salah ketik, nama orang, dan tulisan di dalam gambar tidak ikut dicari, jadi lihat sendiri pratinjaunya.
 - Gambar disimpan ulang sebagai JPEG, paling besar 1.600 piksel dan 500 KB. Data lokasi di foto asli tidak ikut. Bagian tembus pandang jadi putih.
 
 ## Datamu

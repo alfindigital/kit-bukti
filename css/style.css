@@ -102,6 +102,7 @@ small > span { display: inline; }
 
 .daftar > li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
 .daftar > li > :first-child { flex: 1 1 210px; min-width: 0; }
+.daftar > li > .nama:first-child, .bukti-satu > .nama:first-child { min-width: 44px; }
 .daftar--lebar > li { display: block; padding-bottom: 12px; }
 .nama { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; font-weight: 650; }
 .luar { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }

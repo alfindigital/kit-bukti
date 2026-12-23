@@ -4,24 +4,26 @@ const md = (s) => s.replace(/[\\`*[\]<>]/g, '\\$&').replace(/(^|[^\p{L}\p{N}])_|
   .replace(/^(\s*)([#+\-=~|])/gm, '$1\\$2').replace(/^(\s*\d+)([.)])/gm, '$1\\$2');
 const barisMd = (s) => md(s).replace(/\n\n/g, '\u0000').replace(/\n/g, '  \n').replace(/\u0000/g, '\n\n');
 
+// Keluaran teks tanpa gambar: judul yang isinya hanya gambar ikut dibuang, supaya tidak ada judul kosong.
+const tanpaGambar = (dok) => dok.filter((b) => b.j !== 'gambar').filter((b, i, l) => b.j !== 'h2' || (l[i + 1] && l[i + 1].j !== 'h2'));
 export function keMarkdown(dok) {
   const out = [];
-  for (const b of dok) {
+  for (const b of tanpaGambar(dok)) {
     if (b.j === 'h1') out.push(`# ${md(b.t)}`);
     else if (b.j === 'h2') out.push(`## ${md(b.t)}`);
     else if (b.j === 'ul') out.push(b.l.map((x) => `- ${md(x).replace(/\n+/g, ' ')}`).join('\n'));
     else if (b.j === 'tautan') out.push(`<${b.t.replace(/</g, '%3C').replace(/>/g, '%3E')}>`);
     else if (b.j === 'tegas') out.push(`**${md(b.t)}**`);
-    else if (b.j !== 'gambar') out.push(`${b.label ? `**${md(b.label)}:** ` : ''}${barisMd(b.t)}`);
+    else out.push(`${b.label ? `**${md(b.label)}:** ` : ''}${barisMd(b.t)}`);
   }
   return `${out.join('\n\n')}\n`;
 }
 export function kePolos(dok) {
   const out = [];
-  for (const b of dok) {
+  for (const b of tanpaGambar(dok)) {
     if (b.j === 'ul') out.push(b.l.map((x) => `- ${x}`).join('\n'));
     else if (b.j === 'h2') out.push(b.t.toUpperCase());
-    else if (b.j !== 'gambar') out.push(`${b.label ? `${b.label}: ` : ''}${b.t}`);
+    else out.push(`${b.label ? `${b.label}: ` : ''}${b.t}`);
   }
   return `${out.join('\n\n')}\n`;
 }

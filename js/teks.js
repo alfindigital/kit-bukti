@@ -47,3 +47,11 @@ export function selCsv(v) {
 export const csv = (rows) => '\uFEFF' + rows.map((r) => r.map(selCsv).join(',')).join('\r\n') + '\r\n';
 export const jadiNama = (s) => rapikan(s).normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, '-').slice(0, 50).replace(/^-+|-+$/g, '');
 export const namaBerkas = (awal, hari, akhiran) => `kit-bukti-${awal}-${hari}.${akhiran}`;
+// Kata-katanya saja: tanpa tanda baca, beda huruf besar-kecil, dan aksen.
+// Pemeriksaan kasar dulu (cepat): sebagian besar teks tidak memuat tanda baca gabung sama sekali.
+const MUNGKIN_TANDA = /[\u0300-\u036f\u0483-\u0489\u0591-\u1dff\u20d0-\u20ff\u2cef-\u2cf1\u2de0-\u2dff\u302a-\u309a\ua66f-\uabed\ufb1e\ufe00-\ufe2f]/;
+export function kata(s) {
+  let t = (/^[\x20-\x7e]*$/.test(s) ? s : s.normalize('NFKD')).toLowerCase();
+  if (MUNGKIN_TANDA.test(t)) t = t.replace(/\p{M}+/gu, '');
+  return t.match(/[\p{L}\p{N}]+/gu) || [];
+}

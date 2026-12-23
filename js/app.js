@@ -155,6 +155,7 @@ hooks.kabar = (t) => {
   kabar.textContent = pesanKabar;
 };
 hooks.urung = (teks, fn) => { urung = { teks, fn, contoh: app.contoh }; fokusUrung = true; };
+hooks.buangUrung = () => { urung = null; };
 hooks.ganti = lupakanGambar;
 hooks.lain = async (jenis) => {
   if (jenis === 'mode') { if (dlg.open) dlg.close(); urung = null; await buka(); await render(); return; }

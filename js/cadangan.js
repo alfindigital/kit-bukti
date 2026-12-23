@@ -25,7 +25,7 @@ export function susunCadangan(s, berkas, at) {
       isi.push(JSON.stringify(jpegBenar(d) && d.length === row.ukuran ? [store, row, keBase64(d)] : ['rusak', { store, row }]));
     }
   }
-  for (const [k, v] of Object.entries(s.kv)) if (k !== 'backup') isi.push(JSON.stringify(['kv', { k, v }]));
+  for (const [k, v] of Object.entries(s.kv)) if (k === 'urut') isi.push(JSON.stringify(['kv', { k, v }]));
   for (const x of s.rusak) isi.push(JSON.stringify(['rusak', x]));
   const bagian = [`{"app":"${APP}","versi":${VERSI_CADANGAN},"at":${at},"jumlah":${isi.length},"baris":[\n`];
   isi.forEach((x, i) => bagian.push(i < isi.length - 1 ? `${x},\n` : `${x}\n`));

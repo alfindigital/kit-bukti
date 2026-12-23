@@ -1,9 +1,9 @@
 // Panduan promosi untuk mitra: tiap terbitan dibekukan.
-import { h, button, link, hint, note, actions, judul, kembali, daftarAlasan, field, teks, salin } from './ui.js';
+import { h, button, link, hint, note, actions, judul, kembali, daftarAlasan, field, teks, salin, radio, peringatan } from './ui.js';
 import { app, aksi, hooks } from './ctx.js';
 import { halamanIsian, tombolHapus, tidakAda, daftarIsian, pilihBanyakKlaim } from './form.js';
 import { menuMateri } from './view-materi.js';
-import { petaKeadaan, layak, perluTerbitanBaru } from './hitung.js';
+import { petaKeadaan, layak, perluTerbitanBaru, pencariKalimat, kalimatTerlarang, contohPerluDibaca, panduanTerbaru } from './hitung.js';
 import { dokPanduan, dokPanduanKini } from './dokumen.js';
 import { kePolos } from './dok.js';
 import { dokDom, cetakDok } from './dok-dom.js';
@@ -38,13 +38,17 @@ export function viewSatuPanduan(s, [id]) {
 
 export function viewIsiPanduan(s) {
   const peta = petaKeadaan(s, app.repo.hariIni());
-  const lama = terbaru(s)[0];
+  const lama = panduanTerbaru(s);
+  const isiKini = (d) => d.boleh.map((id) => s.klaim.get(id)).filter(Boolean).map((k) => ({ klaim: k.id, kalimat: k.kalimat, syarat: k.syarat }));
+  // contoh lama yang memuat kalimat gugur disebut sejak awal, bukan baru saat menerbitkan
+  const terlarang = (d) => kalimatTerlarang(d, pencariKalimat(s, peta, d.jangan.map((x) => x.kalimat)));
   const salinan = (l) => (l || []).map((x) => ({ ...x }));
   return halamanIsian({
     kunci: 'panduan:baru', judul: 'Terbitan baru', rec: null,
-    awal: () => ({ boleh: lama ? lama.boleh.map((b) => b.klaim).filter((k) => layak(s, peta, k)) : [], jangan: salinan(lama?.jangan), terbuka: lama?.terbuka || '', contoh: lama?.contoh || '', koreksi: salinan(lama?.koreksi), alur: salinan(lama?.alur), pilihan: '' }),
+    awal: () => ({ boleh: lama ? lama.boleh.map((b) => b.klaim).filter((k) => layak(s, peta, k)) : [], jangan: salinan(lama?.jangan), terbuka: lama?.terbuka || '', contoh: lama?.contoh || '', koreksi: salinan(lama?.koreksi), alur: salinan(lama?.alur), pilihan: '', baca: '' }),
     bangun: (d, gambar) => [
-      lama ? note(`Diisi dari terbitan ${lama.nomor}. Klaim yang sekarang belum lengkap tidak ikut.`) : null,
+      lama ? note(`Diisi dari terbitan ${lama.nomor}. Klaim yang sekarang belum lengkap tidak ikut di daftar, tetapi contoh unggahan dan koreksinya masih teks lama.`) : null,
+      terlarang(d).length ? peringatan(`Perlu diganti sebelum terbit: ${terlarang(d).join('; ')}.`) : null,
       hint('Isian ini hanya tersimpan sementara di tab ini sampai kamu menerbitkannya.'),
       pilihBanyakKlaim(s, peta, d, 'boleh', { label: 'Kalimat yang boleh dipakai', maks: MAKS.boleh, gambar, saring: (k) => peta.get(k.id).lengkap, ket: 'Hanya klaim yang lengkap menurut catatanmu yang bisa dipilih.' }),
       field('Keterbukaan hubungan (wajib)', teks('pd-terbuka', d, 'terbuka', { rows: '2' }), 'Kalimat yang harus ada di setiap unggahan mitra. Contoh: "Aku dapat komisi kalau kamu beli lewat tautanku."'),
@@ -55,6 +59,7 @@ export function viewIsiPanduan(s) {
         bangunSatu: (x, i, a) => [field('Sebelum', teks(`${a}-a`, x, 'sebelum', { rows: '2' })), field('Sesudah', teks(`${a}-b`, x, 'sesudah', { rows: '2' }))] }),
       daftarIsian(d, 'alur', { judul: 'Alur persetujuan', nama: 'Langkah', maks: MAKS.alur, gambar, baru: () => ({ langkah: '', siapa: '', lama: '' }), tambah: 'Tambah langkah',
         bangunSatu: (x, i, a) => [field('Yang dilakukan', teks(`${a}-a`, x, 'langkah')), h('div', { class: 'baris-isian' }, field('Siapa', teks(`${a}-b`, x, 'siapa')), field('Berapa lama', teks(`${a}-c`, x, 'lama')))] }),
+      contohPerluDibaca(lama, isiKini(d), d) ? [radio('pd-baca', 'Contoh unggahan dan koreksi masih cocok dengan daftar kalimat sekarang?', d, 'baca', [['ya', 'Sudah kubaca ulang'], ['belum', 'Belum']], (v) => gambar(`pd-baca-${v}`)), hint(`Daftarnya berbeda dari terbitan ${lama.nomor}. Aplikasi hanya mengenali kalimat klaim yang persis sama. Janji yang ditulis dengan kata lain harus kamu lihat sendiri.`)] : null,
       note('Sesudah diterbitkan, isinya tidak bisa diubah. Untuk memperbaiki, buat terbitan berikutnya.')],
     // versi kalimat diambil dari data yang sedang tampil di halaman ini
     simpan: (d) => app.repo.terbitkan({ ...d, boleh: d.boleh.map((id) => ({ id, kver: s.klaim.get(id)?.kver })) }),

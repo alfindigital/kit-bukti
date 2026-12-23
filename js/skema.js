@@ -90,6 +90,8 @@ export const KV = {
   // nomor terakhir yang pernah dipakai, supaya K3 yang sudah dihapus tidak dipakai lagi oleh klaim lain
   urut: (v) => obj(v) && bil(v.klaim, 0, 1e9) && bil(v.panduan, 0, 1e9),
   backup: (v) => obj(v) && bil(v.at, 0, 1e15),
+  // naik tiap kali data diganti dari cadangan, supaya "Urungkan" dari data lama ditolak
+  zaman: (v) => bil(v, 0, 1e9),
 };
 
 // Gambar tanpa induk atau tanpa isinya dipisah. data: { store: Map }, isi: kumpulan id yang punya byte

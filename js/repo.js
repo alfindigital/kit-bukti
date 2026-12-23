@@ -2,9 +2,9 @@
 // jadi dua tab tidak bisa saling menimpa diam-diam.
 import { Ditolak, tolak, Kembar } from './galat.js';
 import { hariDari, hariBenar, tulisHari } from './tanggal.js';
-import { rapikanBaris, isiTeks, isiBaris, isiTautan } from './teks.js';
+import { rapikanBaris, kata, isiTeks, isiBaris, isiTautan } from './teks.js';
 import { kosong, isiRupiah, isiDesimal, tulisBulat } from './angka.js';
-import { petaKeadaan, halanganKlaim, pemakaiKlaim, kodeKlaim, adaKeterbukaan } from './hitung.js';
+import { petaKeadaan, halanganKlaim, pemakaiKlaim, kodeKlaim, adaKeterbukaan, pencariKalimat, kalimatTerlarang, contohPerluDibaca, panduanTerbaru } from './hitung.js';
 import { susunCadangan } from './cadangan.js';
 import * as S from './skema.js';
 
@@ -328,9 +328,16 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
         if (k.kver !== kver) tolak(`Kalimat ${x.kode} baru saja berubah. Periksa kalimatnya, lalu pilih lagi.`);
         return { klaim: id, kode: k.kode, kalimat: k.kalimat, syarat: k.syarat, habis: peta.get(id).habis };
       });
+      const r = isi();
+      const sama = r.jangan.find((x) => boleh.some((b) => kata(b.kalimat).join(' ') === kata(x.kalimat).join(' ')));
+      if (sama) tolak(`Kalimat "${sama.kalimat}" ada di daftar boleh dan jangan. Pilih salah satu.`);
+      const terlarang = kalimatTerlarang(r, pencariKalimat(s, peta, r.jangan.map((x) => x.kalimat)));
+      if (terlarang.length) tolak(`Belum diterbitkan. ${terlarang.join('; ')}. Ganti dulu teksnya.`);
+      const sebelumnya = panduanTerbaru(s);
+      if (f.baca !== 'ya' && contohPerluDibaca(sebelumnya, boleh, r)) tolak(`Daftar kalimatnya berbeda dari terbitan ${sebelumnya.nomor}. Baca ulang contoh unggahan dan koreksi, lalu pilih "Sudah kubaca ulang".`);
       const nomor = nomorBaru(s, 'panduan');
       await catatNomor(w, s, 'panduan', nomor);
-      await w.put('panduan', { id: f.id, v: 1, at: now(), nomor, tanggal: hariIni(), boleh, ...isi() });
+      await w.put('panduan', { id: f.id, v: 1, at: now(), nomor, tanggal: hariIni(), boleh, ...r });
       return { hasil: f.id };
     }),
 
@@ -390,10 +397,11 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
         }
       }
       await w.del(store, id);
-      return { hasil: { store, row, gambar } };
+      return { hasil: { store, row, gambar, zaman: s.kv.zaman || 0 } };
     }),
     // Kembalikan yang dihapus, diperiksa terhadap keadaan sekarang. Hasil: pesan tambahan.
-    urungkan: ({ store, row, gambar }) => tulis(async (w, s) => {
+    urungkan: ({ store, row, gambar, zaman = 0 }) => tulis(async (w, s) => {
+      if ((s.kv.zaman || 0) !== zaman) tolak('Data sudah diganti dari cadangan sesudah ini dihapus, jadi tidak bisa diurungkan. Tekan Tutup.');
       if (s[store].has(row.id)) return { tetap: true, hasil: '' };
       if (s[store].size >= BATAS[store]) tolak(`Tempatnya sudah penuh lagi (${tulisBulat(BATAS[store])} ${S.NAMA_STORE[store]}). Hapus satu yang tidak dipakai, lalu tekan Urungkan lagi.`);
       if (s.gambar.size + gambar.length > BATAS.gambar || byteGambar(s) + gambar.reduce((a, g) => a + g.row.ukuran, 0) > S.MAKS_SEMUA_GAMBAR) tolak('Ruang gambarnya sudah terpakai. Hapus gambar lain dulu, lalu tekan Urungkan lagi.');
@@ -441,6 +449,7 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
       }
       await w.putMany('berkas', [...p.berkas].map(([id, data]) => ({ id, data })));
       if (p.kv.urut) await w.put('kv', { k: 'urut', v: p.kv.urut });
+      await w.put('kv', { k: 'zaman', v: (s.kv.zaman || 0) + 1 });
       return {};
     }),
     newId,

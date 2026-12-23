@@ -2,6 +2,7 @@
 // Aplikasi hanya memeriksa kelengkapan catatan. Benar tidaknya klaim tetap urusan manusia.
 import { tulisHari, geser } from './tanggal.js';
 import { PERLU_IZIN } from './skema.js';
+import { kata } from './teks.js';
 
 export const kodeKlaim = (k) => `K${k.kode}`;
 // Pemeriksaan melekat ke kalimat klaim dan isi pokok bukti yang dilihat saat itu.
@@ -113,16 +114,80 @@ export function jumlahPemakai(s) {
   return n;
 }
 
+// ---------- kalimat klaim di teks bebas ----------
+// Mencari kalimat klaim yang belum lengkap, atau versi lamanya, di contoh unggahan, koreksi, dan baris cerita.
+// Hanya kalimat yang sama persis kata-katanya. Kalimat terpanjang menang, dan yang boleh dipakai tidak ikut disebut.
+const dasarKalimat = new WeakMap();
+// kata pertama -> kalimatnya, yang terpanjang dulu
+function susunAwal(m) {
+  const awal = new Map();
+  for (const x of m.values()) { if (awal.has(x.k[0])) awal.get(x.k[0]).push(x); else awal.set(x.k[0], [x]); }
+  for (const l of awal.values()) l.sort((a, b) => b.k.length - a.k.length);
+  return awal;
+}
+function kalimatDikenal(s, peta) {
+  if (dasarKalimat.has(peta)) return dasarKalimat.get(peta);
+  const m = new Map(), ingat = new Map();
+  // kalimat yang sama muncul di banyak terbitan: dipecah sekali saja
+  const pecah = (t) => { if (!ingat.has(t)) ingat.set(t, kata(t)); return ingat.get(t); };
+  const catat = (kalimat, sebab) => { const k = pecah(kalimat); if (k.length) m.set(k.join(' '), { k, sebab }); };
+  for (const p of s.panduan.values()) for (const b of p.boleh) catat(b.kalimat, `kalimat lama K${b.kode}`);
+  for (const k of s.klaim.values()) catat(k.setuju.kalimat, `kalimat lama ${kodeKlaim(k)}`);
+  const siap = (k) => layak(s, peta, k.id);
+  for (const k of s.klaim.values()) if (!siap(k)) catat(k.kalimat, `kalimat ${kodeKlaim(k)} yang belum lengkap`);
+  for (const k of s.klaim.values()) if (siap(k)) catat(k.kalimat, '');
+  dasarKalimat.set(peta, { awal: susunAwal(m), pecah });
+  return dasarKalimat.get(peta);
+}
+export function pencariKalimat(s, peta, jangan = [], bolehJuga = []) {
+  const { awal, pecah } = kalimatDikenal(s, peta);
+  const khusus = new Map();
+  const catat = (l, sebab) => { for (const x of l) { const k = pecah(x); if (k.length) khusus.set(k.join(' '), { k, sebab }); } };
+  catat(bolehJuga, '');
+  catat(jangan, 'kalimat yang jangan dipakai');
+  const awalKhusus = susunAwal(khusus);
+  return (teks) => {
+    const t = kata(teks), out = new Set();
+    const cocok = (peta2, i) => peta2.get(t[i])?.find((c) => c.k.every((w, n) => t[i + n] === w));
+    for (let i = 0; i < t.length;) {
+      const a = cocok(awalKhusus, i), b = cocok(awal, i);
+      // sama panjang berarti kalimat yang sama: daftar milik panduan ini yang menang
+      const x = a && (!b || a.k.length >= b.k.length) ? a : b;
+      if (x?.sebab) out.add(x.sebab);
+      i += x ? x.k.length : 1;
+    }
+    return [...out];
+  };
+}
+// Teks bebas di panduan: [letak, isi]. "Sebelum" di koreksi memang contoh yang salah, jadi tidak diperiksa.
+const teksPanduan = (p) => [['Keterbukaan hubungan', p.terbuka], ['Contoh unggahan', p.contoh], ...p.koreksi.map((k, i) => [`Koreksi ${i + 1}, sesudah`, k.sesudah])];
+export const kalimatTerlarang = (p, cari) => teksPanduan(p).flatMap(([letak, t]) => cari(t).map((x) => `${letak} memuat ${x}`));
+// Contoh ditulis untuk daftar kalimat terbitan sebelumnya. Kalau daftarnya berubah, orang harus membaca ulang contohnya.
+export const contohPerluDibaca = (lama, boleh, p) => !!lama && !!(p.contoh.trim() || p.koreksi.some((k) => k.sebelum || k.sesudah))
+  && lama.boleh.some((b) => !boleh.some((x) => x.klaim === b.klaim && x.kalimat === b.kalimat && x.syarat === b.syarat));
+export const panduanTerbaru = (s) => [...s.panduan.values()].sort((a, b) => b.nomor - a.nomor)[0] || null;
+
 // ---------- naskah ----------
 const JANJI = /\d|%|(?:^|[^\p{L}\p{N}])(?:paling|nomor satu|terbaik|termurah|tercepat|terlaris|dijamin|garansi|bergaransi|pasti|gratis|persen|selalu berhasil)(?![\p{L}\p{N}])/iu;
 export const mungkinJanji = (teks) => JANJI.test(teks);
 export const TANYA_JANJI = 'Kalimat ini memuat janji? Kalau ya, jadikan klaim.';
 export const adaKeterbukaan = (t) => /\p{L}{2}/u.test(t);
+// Dipakai berulang untuk daftar naskah: disusun sekali per keadaan data.
+const simpanan = new WeakMap();
+function pencariNaskah(s, peta) {
+  if (!simpanan.has(peta)) simpanan.set(peta, pencariKalimat(s, peta));
+  return simpanan.get(peta);
+}
 export function alasanNaskah(s, peta, n) {
   const out = [];
   if (!adaKeterbukaan(n.terbuka)) out.push('baris keterbukaan hubungan belum ada');
+  const cari = pencariNaskah(s, peta);
+  for (const x of cari(n.terbuka)) out.push(`baris keterbukaan memuat ${x}`);
   n.baris.forEach((b, i) => {
-    if (b.jenis !== 'klaim') return;
+    if (b.jenis !== 'klaim') {
+      for (const x of cari(b.teks)) out.push(`baris ${i + 1} (${b.bagian}) memuat ${x}`);
+      return;
+    }
     if (!b.klaim) { out.push(`baris ${i + 1} (${b.bagian}) belum memilih klaim`); return; }
     const x = halanganKlaim(s, peta, b.klaim);
     if (x.alasan.length) out.push(`${x.kode}: ${x.alasan.join(', ')}`);
@@ -145,6 +210,8 @@ export function perluTerbitanBaru(s, peta, p) {
     if (!x.alasan.length && kini && (!b.habis || kini < b.habis)) alasan.push(`sekarang hanya berlaku sampai ${tulisHari(kini)}`);
     if (alasan.length) out.push(`K${b.kode}: ${alasan.join(', ')}`);
   }
+  // kalimat di daftar terbitan ini sudah diperiksa di atas; yang dicari di sini klaim lain dan kalimat yang dilarang
+  out.push(...kalimatTerlarang(p, pencariKalimat(s, peta, p.jangan.map((x) => x.kalimat), p.boleh.map((b) => b.kalimat))));
   return out;
 }
 

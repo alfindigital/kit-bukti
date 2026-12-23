@@ -1,10 +1,12 @@
 // Studi kasus: selisih hasil, pencarian nama klien, penahan ekspor, dan susunan dokumennya. Murni.
 import { tulisDesimal, tulisPersen } from './angka.js';
-import { titik } from './teks.js';
+import { titik, kata } from './teks.js';
 import { KERJA, SISI, IZIN_GAMBAR } from './skema.js';
 
-const satuanPersen = (s) => /^(%|persen)$/i.test(s.trim());
-const nilai = (n, satuan) => (satuanPersen(satuan) ? `${tulisDesimal(n)}%` : `${tulisDesimal(n)}${satuan ? ` ${satuan}` : ''}`);
+// "%", "% pembeli", "persen pesanan", "pembeli (%)": semuanya selisih poin persen
+const satuanPersen = (s) => /[%\uFF05\uFE6A]|(?<!\p{L})(?:persen(?:tase)?|percent)(?!\p{L})/iu.test(s);
+const awalPersen = (s) => /^(?:[%\uFF05\uFE6A]|(?:persen|percent)(?!\p{L}))\s*/iu.exec(s.trim());
+const nilai = (n, satuan) => (awalPersen(satuan) ? `${tulisDesimal(n)}% ${satuan.trim().slice(awalPersen(satuan)[0].length)}`.trim() : `${tulisDesimal(n)}${satuan ? ` ${satuan}` : ''}`);
 export function tulisSelisih(h) {
   if (h.sebelum === null || h.sesudah === null) return '';
   const d = h.sesudah - h.sebelum;
@@ -23,16 +25,36 @@ export function kalimatHasil(h) {
 }
 
 // ---------- nama klien ----------
-const polos = (s) => s.normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '');
-const kata = (s) => polos(s).match(/[\p{L}\p{N}]+/gu) || [];
 const rapat = (s) => kata(s).join('');
-const uraiTautan = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
+// Tiap deret %XX yang benar bentuknya diurai sendiri-sendiri, jadi satu "%" yang rusak tidak menyembunyikan sisanya.
+function uraiTautan(s) {
+  let t = s;
+  for (let i = 0; i < 5; i += 1) {
+    const b = t.replace(/(?:%[0-9a-f]{2})+/gi, (x) => { try { return decodeURIComponent(x); } catch { return x.replace(/%[0-7][0-9a-f]/gi, (y) => String.fromCharCode(parseInt(y.slice(1), 16))); } });
+    if (b === t) break;
+    t = b;
+  }
+  return t;
+}
+// "PT Roti Maju", "Roti Maju, Tbk", dan "Toko Roti Maju" juga dicari sebagai "Roti Maju".
+const BADAN = new Set(['pt', 'cv', 'ud', 'pd', 'fa', 'firma', 'tbk', 'persero', 'perseroan', 'terbatas', 'ltd', 'llc', 'inc']);
+const USAHA = new Set(['toko', 'warung', 'kedai', 'kafe', 'cafe', 'resto', 'restoran', 'rumah', 'makan', 'klinik', 'apotek', 'yayasan', 'koperasi', 'bengkel', 'salon', 'butik', 'studio', 'hotel', 'sekolah', 'kios', 'dapur', 'katering', 'catering', 'grup', 'group', 'pak', 'bu', 'bapak', 'ibu']);
+function intiNama(nama) {
+  const k = kata(nama.replace(/(?<![\p{L}\p{N}])(p\.?\s?t|c\.\s?v|u\.\s?d)(?![\p{L}\p{N}])/giu, ' '));
+  return k.filter((x) => !BADAN.has(x));
+}
+function bentukNama(nama) {
+  const inti = intiNama(nama);
+  let i = 0;
+  while (i < inti.length && USAHA.has(inti[i])) i += 1;
+  const tanpaUsaha = inti.slice(i);
+  return [...new Set([rapat(nama), inti.join(''), tanpaUsaha.length > 1 ? tanpaUsaha.join('') : ''])].filter(Boolean);
+}
 // Nama 1 sampai 3 huruf dicari sebagai kata utuh ("Ani" bukan "animasi"). Selebihnya dicari di mana pun.
-export const namaPendek = (nama) => rapat(nama).length < 4;
-export function memuatNama(teks, nama) {
-  const cari = rapat(nama);
-  if (!cari) return false;
-  if (!namaPendek(nama)) return rapat(teks).includes(cari);
+export const namaPendek = (nama) => bentukNama(nama).some((x) => x.length < 4);
+export const memuatNama = (teks, nama) => bentukNama(nama).some((cari) => memuat(teks, cari));
+function memuat(teks, cari) {
+  if (cari.length > 3) return rapat(teks).includes(cari);
   const k = kata(teks);
   for (let i = 0; i < k.length; i += 1) {
     let s = '';
@@ -53,12 +75,28 @@ function semuaTeks(r, gambar) {
 }
 export const letakNama = (r, gambar) => (r.sebut === 'tidak' && r.klien ? semuaTeks(r, gambar).filter(([, t]) => t && memuatNama(t, r.klien)).map(([l]) => l) : []);
 
+// Satu kata dari nama klien, mis. "Maju" dari "Roti Maju". Tidak menahan, hanya ditunjukkan supaya dilihat orangnya.
+export function sebagianNama(r, gambar) {
+  if (r.sebut !== 'tidak' || !r.klien) return [];
+  const bagian = [...new Set(intiNama(r.klien))].filter((x) => x.length > 2 && !USAHA.has(x));
+  const ada = letakNama(r, gambar);
+  const out = [];
+  for (const [letak, t] of semuaTeks(r, gambar)) {
+    if (!t || letak === 'Sebutan pengganti klien' || ada.includes(letak)) continue;
+    const k = new Set(kata(t)), rekat = /^(Tautan|Nama berkas)/.test(letak) ? rapat(t) : '';
+    const kena = bagian.filter((x) => k.has(x) || (x.length > 3 && rekat.includes(x)));
+    if (kena.length) out.push(`${letak} ("${kena.join('", "')}")`);
+  }
+  return out;
+}
+
 // Yang menahan ekspor final. Tidak ada yang diganti diam-diam.
 export function penahan(r, gambar) {
   const out = [];
   if (!r.kerja) out.push('Pilih dulu: karya sendiri atau karya tim.');
   if (r.kerja === 'tim' && !r.saya.length) out.push('Bagian "Yang saya kerjakan" masih kosong. Karya tim harus menyebut bagianmu sendiri.');
   if (r.kerja === 'tim') r.hasil.forEach((h, i) => { if (!h.milik) out.push(`Hasil ${i + 1} (${h.nama}) belum dipilih: hasil kerja saya atau hasil tim.`); });
+  if (r.kerja === 'sendiri') r.hasil.forEach((h, i) => { if (h.milik === 'tim') out.push(`Hasil ${i + 1} (${h.nama}) ditandai hasil tim, padahal karyanya dipilih karya sendiri. Betulkan salah satunya.`); });
   if (r.klien && !r.sebut) out.push('Belum dipilih apakah nama klien boleh disebut.');
   if (r.sebut === 'boleh' && !r.klien) out.push('Nama klien dipilih boleh disebut, tetapi namanya belum diisi.');
   if (r.sebut === 'tidak') {
@@ -94,7 +132,7 @@ export function dokKarya(r, gambar, contoh = false) {
     for (const x of g) d.push({ j: 'gambar', id: x.id, w: x.w, h: x.h, t: x.ket });
   }
   const hasil = (judul, l) => butir(judul, l.map(kalimatHasil));
-  if (r.kerja === 'tim') {
+  if (r.kerja === 'tim' || r.hasil.some((h) => h.milik === 'tim')) {
     hasil('Hasil kerja saya', r.hasil.filter((h) => h.milik === 'saya'));
     hasil('Hasil tim', r.hasil.filter((h) => h.milik === 'tim'));
     hasil('Hasil yang belum dipilih pemiliknya', r.hasil.filter((h) => !h.milik));

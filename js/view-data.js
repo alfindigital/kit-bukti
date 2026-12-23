@@ -40,7 +40,7 @@ async function pilihBerkas(input) {
     p.rusak.length ? peringatan(`${p.rusak.length} catatan di berkas rusak dan TIDAK ikut dipulihkan. Klaim yang kehilangan buktinya akan disebut belum lengkap.`) : null,
     p.rusakLama ? peringatan(`Waktu cadangan dibuat, sudah ada ${p.rusakLama} catatan rusak yang dipisah. Catatan itu tidak ikut.`) : null,
     peringatan('Semua data di perangkat ini diganti dengan isi berkas.')),
-  [['Ganti data saya', () => dalamDialog(async () => { await app.repo.pulihkan(p); buangSemuaIsian(); lupakanGambar(); }, 'Cadangan dipulihkan.'), 'btn--bahaya']]);
+  [['Ganti data saya', () => dalamDialog(async () => { await app.repo.pulihkan(p); hooks.buangUrung(); buangSemuaIsian(); lupakanGambar(); }, 'Cadangan dipulihkan.'), 'btn--bahaya']]);
 }
 
 export function viewData(s) {

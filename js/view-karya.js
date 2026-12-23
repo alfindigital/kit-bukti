@@ -5,7 +5,7 @@ import { halamanIsian, tombolHapus, tidakAda, daftarIsian } from './form.js';
 import { formGambar, hapusGambar } from './view-bukti.js';
 import { tampilGambar } from './gambar.js';
 import { gambarDari } from './repo.js';
-import { dokKarya, penahan, gambarTertinggal, gambarBoleh, namaPendek, kalimatHasil } from './karya.js';
+import { dokKarya, penahan, sebagianNama, gambarTertinggal, gambarBoleh, namaPendek, kalimatHasil } from './karya.js';
 import { keHtml, keMarkdown } from './dok.js';
 import { dokDom, cetakDok } from './dok-dom.js';
 import { keBase64 } from './cadangan.js';
@@ -64,11 +64,13 @@ export function viewPratinjau(s, [id]) {
     for (const g of gambarBoleh(gambar)) isi.set(g.id, keBase64(await app.repo.byte(g.id) || tolak('Satu gambar tidak bisa dibaca. Muat ulang halaman, lalu coba lagi.')));
     unduh(nama('html'), keHtml(dok, r.judul, isi), 'text/html');
   }, 'Berkas HTML diunduh.');
+  const sebagian = sebagianNama(r, gambar);
   return [kembali('studi kasus', `#/karya/${id}`), judul('Pratinjau'),
     tahan.length ? h('section', { class: 'block keadaan keadaan--kurang', id: 'tahan' }, h('h2', {}, 'Ekspor ditahan'), daftarAlasan(tahan), h('p', {}, 'Tidak ada yang diganti otomatis. Betulkan sendiri, lalu kembali ke sini.'), actions(link('Ubah isi', `#/karya/${id}/ubah`, 'btn--primary', { id: 'ubah' }), link('Ubah gambar', `#/karya/${id}`, '', { id: 'ke-gambar' }))) : null,
     tinggal.length ? note(h('b', {}, `${tinggal.length} gambar tidak ikut ekspor: `), tinggal.join('; '), '. Teksnya tetap bisa diunduh.') : null,
     r.kerja === 'tim' && !r.orang.length ? note('Ini karya tim, tetapi bagian yang dikerjakan orang lain masih kosong.') : null,
     adaGambar ? peringatan(`Tulisan, wajah, atau logo di dalam gambar tidak bisa dibaca aplikasi. Lihat sendiri ${adaGambar} gambar di bawah${r.sebut === 'tidak' ? ', pastikan nama kliennya tidak terlihat' : ''}.`) : null,
+    sebagian.length ? peringatan(`Sebagian nama klien masih tertulis di: ${sebagian.join('; ')}. Ini tidak menahan ekspor. Pastikan orang tidak bisa menebak kliennya.`) : null,
     r.sebut === 'tidak' && r.klien ? hint(`Yang dicari hanya tulisan yang sama dengan nama klien di isianmu. Singkatan dan nama orang tidak ikut dicari.${namaPendek(r.klien) ? ' Nama ini sangat pendek, jadi hanya dicari sebagai kata utuh.' : ''}`) : null,
     dokDom(dokKarya(r, gambar, app.contoh), gambar, !tahan.length),
     tahan.length ? h('p', { class: 'hanya-cetak' }, 'Studi kasus ini belum bisa dicetak. Buka aplikasinya untuk melihat apa yang menahan.')
@@ -116,7 +118,7 @@ export function viewIsiKarya(s, [id]) {
           bangunSatu: (x, i, a) => [field('Yang diukur', teks(`${a}-a`, x, 'nama'), 'Misalnya: pesanan salah catat per minggu.'),
             h('div', { class: 'baris-isian' }, field('Nilai sebelum', teks(`${a}-sebelum`, x, 'sebelum', { inputmode: 'text' })), field('Nilai sesudah', teks(`${a}-sesudah`, x, 'sesudah', { inputmode: 'text' })), field('Satuan', teks(`${a}-satuan`, x, 'satuan'), 'Untuk persen tulis %')),
             field('Periode', teks(`${a}-periode`, x, 'periode'), 'Misalnya: 4 minggu sebelum dan sesudah.'), field('Sumber angkanya', teks(`${a}-sumber`, x, 'sumber')),
-            d.kerja === 'tim' ? field('Milik siapa', pilih(`${a}-milik`, x, 'milik', Object.entries(MILIK))) : null],
+            d.kerja === 'tim' || x.milik === 'tim' ? field('Milik siapa', pilih(`${a}-milik`, x, 'milik', Object.entries(MILIK))) : null],
         }),
         hint('Selisih dan persennya dihitung aplikasi. Kosongkan nilai yang tidak kamu punya.'),
         section('Penutup', field('Tautan demo', teks('kr-tautan', d, 'tautan', { type: 'url', inputmode: 'url' }), 'Alamat lengkap yang diawali https:// atau http://'), uraian('pelajaran', 'Yang belum berhasil atau pelajaran', 'Apa yang akan kamu lakukan berbeda?')),

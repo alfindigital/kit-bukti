@@ -2,7 +2,7 @@
 
 Menyimpan bukti di balik kalimat promosi, dan menyusun studi kasus portofolio yang memisahkan bagianmu dari bagian tim. Untuk penjual, kreator, dan pekerja lepas. Satu perangkat, tanpa server, tanpa akun, tanpa AI.
 
-**Coba langsung:** DEMO_URL
+**Coba langsung:** https://kit-bukti.toolsbisnis.tech
 
 Aplikasi ini hanya mencatat dan memeriksa kelengkapan. "Lengkap menurut catatanmu" berarti isian yang diminta sudah ada, bukan berarti kalimatnya benar atau sesuai aturan. Cek aturan yang berlaku untuk jenis produkmu.
 

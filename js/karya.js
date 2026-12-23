@@ -4,8 +4,8 @@ import { titik, kata } from './teks.js';
 import { KERJA, SISI, IZIN_GAMBAR } from './skema.js';
 
 // "%", "% pembeli", "persen pesanan", "pembeli (%)": semuanya selisih poin persen
-const satuanPersen = (s) => /[%\uFF05\uFE6A]|(?<!\p{L})(?:persen(?:tase)?|percent)(?!\p{L})/iu.test(s);
-const awalPersen = (s) => /^(?:[%\uFF05\uFE6A]|(?:persen|percent)(?!\p{L}))\s*/iu.exec(s.trim());
+const satuanPersen = (s) => /[%\uFF05\uFE6A]|(?<!\p{L})(?:p(?:er|ro)sen(?:tase)?|percent)(?!\p{L})/iu.test(s.replace(/\d\s*(?:[%\uFF05\uFE6A]|persen|percent)/giu, ' '));
+const awalPersen = (s) => /^(?:[%\uFF05\uFE6A]|(?:p(?:er|ro)sen|percent)(?!\p{L}))\s*/iu.exec(s.trim());
 const nilai = (n, satuan) => (awalPersen(satuan) ? `${tulisDesimal(n)}% ${satuan.trim().slice(awalPersen(satuan)[0].length)}`.trim() : `${tulisDesimal(n)}${satuan ? ` ${satuan}` : ''}`);
 export function tulisSelisih(h) {
   if (h.sebelum === null || h.sesudah === null) return '';
@@ -39,6 +39,7 @@ function uraiTautan(s) {
 // "PT Roti Maju", "Roti Maju, Tbk", dan "Toko Roti Maju" juga dicari sebagai "Roti Maju".
 const BADAN = new Set(['pt', 'cv', 'ud', 'pd', 'fa', 'firma', 'tbk', 'persero', 'perseroan', 'terbatas', 'ltd', 'llc', 'inc']);
 const USAHA = new Set(['toko', 'warung', 'kedai', 'kafe', 'cafe', 'resto', 'restoran', 'rumah', 'makan', 'klinik', 'apotek', 'yayasan', 'koperasi', 'bengkel', 'salon', 'butik', 'studio', 'hotel', 'sekolah', 'kios', 'dapur', 'katering', 'catering', 'grup', 'group', 'pak', 'bu', 'bapak', 'ibu']);
+const UJUNG = new Set(['grup', 'group', 'indonesia', 'nusantara', 'bakery', 'store', 'shop', 'official']);
 function intiNama(nama) {
   const k = kata(nama.replace(/(?<![\p{L}\p{N}])(p\.?\s?t|c\.\s?v|u\.\s?d)(?![\p{L}\p{N}])/giu, ' '));
   return k.filter((x) => !BADAN.has(x));
@@ -48,11 +49,17 @@ function bentukNama(nama) {
   let i = 0;
   while (i < inti.length && USAHA.has(inti[i])) i += 1;
   const tanpaUsaha = inti.slice(i);
-  return [...new Set([rapat(nama), inti.join(''), tanpaUsaha.length > 1 ? tanpaUsaha.join('') : ''])].filter(Boolean);
+  const tanpaUjung = [...tanpaUsaha];
+  while (UJUNG.has(tanpaUjung.at(-1))) tanpaUjung.pop();
+  return [...new Set([rapat(nama), inti.join(''), ...[tanpaUsaha, tanpaUjung].map((x) => (x.length > 1 ? x.join('') : ''))])].filter(Boolean);
 }
+// "PT Maju": tinggal satu kata umum, jadi di kalimat biasa dicari sebagai kata utuh ("Maju", "Majunya", bukan "Kemajuan").
+// Di tautan dan nama berkas kata-katanya sering menempel, jadi tetap dicari di mana pun.
+const satuKata = (nama) => { const inti = intiNama(nama); return inti.length === 1 && inti[0] !== rapat(nama) ? inti[0] : ''; };
+const REKAT = /^(Tautan|Nama berkas)/;
 // Nama 1 sampai 3 huruf dicari sebagai kata utuh ("Ani" bukan "animasi"). Selebihnya dicari di mana pun.
 export const namaPendek = (nama) => bentukNama(nama).some((x) => x.length < 4);
-export const memuatNama = (teks, nama) => bentukNama(nama).some((cari) => memuat(teks, cari));
+export const memuatNama = (teks, nama, rekat = false) => bentukNama(nama).some((cari) => (!rekat && cari === satuKata(nama) ? kata(teks).some((x) => x === cari || x === `${cari}nya`) : memuat(teks, cari)));
 function memuat(teks, cari) {
   if (cari.length > 3) return rapat(teks).includes(cari);
   const k = kata(teks);
@@ -73,7 +80,7 @@ function semuaTeks(r, gambar) {
   gambar.forEach((g, i) => out.push([`Keterangan gambar ${i + 1}`, g.ket], [`Nama berkas gambar ${i + 1}`, g.nama]));
   return out;
 }
-export const letakNama = (r, gambar) => (r.sebut === 'tidak' && r.klien ? semuaTeks(r, gambar).filter(([, t]) => t && memuatNama(t, r.klien)).map(([l]) => l) : []);
+export const letakNama = (r, gambar) => (r.sebut === 'tidak' && r.klien ? semuaTeks(r, gambar).filter(([l, t]) => t && memuatNama(t, r.klien, REKAT.test(l))).map(([l]) => l) : []);
 
 // Satu kata dari nama klien, mis. "Maju" dari "Roti Maju". Tidak menahan, hanya ditunjukkan supaya dilihat orangnya.
 export function sebagianNama(r, gambar) {
@@ -83,7 +90,7 @@ export function sebagianNama(r, gambar) {
   const out = [];
   for (const [letak, t] of semuaTeks(r, gambar)) {
     if (!t || letak === 'Sebutan pengganti klien' || ada.includes(letak)) continue;
-    const k = new Set(kata(t)), rekat = /^(Tautan|Nama berkas)/.test(letak) ? rapat(t) : '';
+    const k = new Set(kata(t)), rekat = REKAT.test(letak) || satuKata(r.klien) ? rapat(t) : '';
     const kena = bagian.filter((x) => k.has(x) || (x.length > 3 && rekat.includes(x)));
     if (kena.length) out.push(`${letak} ("${kena.join('", "')}")`);
   }

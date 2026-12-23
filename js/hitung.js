@@ -125,12 +125,15 @@ function susunAwal(m) {
   for (const l of awal.values()) l.sort((a, b) => b.k.length - a.k.length);
   return awal;
 }
+// "50%" dan "50 persen" sama, tetapi beda dari "50 ribu"
+const kataKalimat = (t) => kata(t.replace(/%/g, ' persen '));
+const kutip = (t) => { const a = [...t]; return `"${a.length > 80 ? `${a.slice(0, 80).join('')}...` : t}"`; };
 function kalimatDikenal(s, peta) {
   if (dasarKalimat.has(peta)) return dasarKalimat.get(peta);
   const m = new Map(), ingat = new Map();
   // kalimat yang sama muncul di banyak terbitan: dipecah sekali saja
-  const pecah = (t) => { if (!ingat.has(t)) ingat.set(t, kata(t)); return ingat.get(t); };
-  const catat = (kalimat, sebab) => { const k = pecah(kalimat); if (k.length) m.set(k.join(' '), { k, sebab }); };
+  const pecah = (t) => { if (!ingat.has(t)) ingat.set(t, kataKalimat(t)); return ingat.get(t); };
+  const catat = (kalimat, sebab) => { const k = pecah(kalimat); if (k.length) m.set(k.join(' '), { k, sebab: sebab && `${sebab}: ${kutip(kalimat)}` }); };
   for (const p of s.panduan.values()) for (const b of p.boleh) catat(b.kalimat, `kalimat lama K${b.kode}`);
   for (const k of s.klaim.values()) catat(k.setuju.kalimat, `kalimat lama ${kodeKlaim(k)}`);
   const siap = (k) => layak(s, peta, k.id);
@@ -142,12 +145,12 @@ function kalimatDikenal(s, peta) {
 export function pencariKalimat(s, peta, jangan = [], bolehJuga = []) {
   const { awal, pecah } = kalimatDikenal(s, peta);
   const khusus = new Map();
-  const catat = (l, sebab) => { for (const x of l) { const k = pecah(x); if (k.length) khusus.set(k.join(' '), { k, sebab }); } };
+  const catat = (l, sebab) => { for (const x of l) { const k = pecah(x); if (k.length) khusus.set(k.join(' '), { k, sebab: sebab && `${sebab}: ${kutip(x)}` }); } };
   catat(bolehJuga, '');
   catat(jangan, 'kalimat yang jangan dipakai');
   const awalKhusus = susunAwal(khusus);
   return (teks) => {
-    const t = kata(teks), out = new Set();
+    const t = kataKalimat(teks), out = new Set();
     const cocok = (peta2, i) => peta2.get(t[i])?.find((c) => c.k.every((w, n) => t[i + n] === w));
     for (let i = 0; i < t.length;) {
       const a = cocok(awalKhusus, i), b = cocok(awal, i);
@@ -160,7 +163,7 @@ export function pencariKalimat(s, peta, jangan = [], bolehJuga = []) {
   };
 }
 // Teks bebas di panduan: [letak, isi]. "Sebelum" di koreksi memang contoh yang salah, jadi tidak diperiksa.
-const teksPanduan = (p) => [['Keterbukaan hubungan', p.terbuka], ['Contoh unggahan', p.contoh], ...p.koreksi.map((k, i) => [`Koreksi ${i + 1}, sesudah`, k.sesudah])];
+const teksPanduan = (p) => [['Keterbukaan hubungan', p.terbuka], ['Contoh unggahan', p.contoh], ...p.koreksi.map((k, i) => [`Koreksi ${i + 1}, sesudah`, k.sesudah]), ...p.alur.map((a, i) => [`Langkah ${i + 1}`, a.langkah])];
 export const kalimatTerlarang = (p, cari) => teksPanduan(p).flatMap(([letak, t]) => cari(t).map((x) => `${letak} memuat ${x}`));
 // Contoh ditulis untuk daftar kalimat terbitan sebelumnya. Kalau daftarnya berubah, orang harus membaca ulang contohnya.
 export const contohPerluDibaca = (lama, boleh, p) => !!lama && !!(p.contoh.trim() || p.koreksi.some((k) => k.sebelum || k.sesudah))

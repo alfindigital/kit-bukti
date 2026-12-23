@@ -53,9 +53,9 @@ test('T1: terbitan lama ditandai kalau contohnya memuat klaim lain yang belum le
   assert.deepEqual(await cek(), [[], []]);
   await w.setuju(b, { status: 'ditolak', masa: '' });
   const [panduan, naskah] = await cek();
-  assert.deepEqual(panduan, ['Contoh unggahan memuat kalimat K2 yang belum lengkap']);
+  assert.deepEqual(panduan, ['Contoh unggahan memuat kalimat K2 yang belum lengkap: "Tahan 30 kali cuci mesin."']);
   assert.equal(naskah.length, 1);
-  assert.match(naskah[0], /^baris 1 \(.*\) memuat kalimat K2 yang belum lengkap$/);
+  assert.match(naskah[0], /^baris 1 \(.*\) memuat kalimat K2 yang belum lengkap: "Tahan 30 kali cuci mesin\."$/);
 });
 test('T1: kalimat yang sama tidak bisa ada di daftar boleh dan jangan, dan yang dilarang tidak lolos di contoh', async () => {
   const w = dunia();
@@ -137,4 +137,29 @@ test('pemecah kata: tanda gabung, huruf Arab berharakat, dan huruf lebar', () =>
   assert.deepEqual(kata('\u0628\u064E\u0627'), ['\u0628\u0627']);
   assert.deepEqual(kata('\uFF32oti'), ['roti']);
   assert.deepEqual(kata(' !? '), []);
+});
+
+// ---------- putaran 2 ----------
+test('N3: "50%" bukan "50 ribu", "50 persen" sama dengan "50%", dan pesan mengutip kalimatnya', async () => {
+  const w = dunia();
+  const { k } = await w.lengkap({ kalimat: 'Tahan lama.' });
+  await w.klaim({ kalimat: 'Diskon 50%' });
+  await w.panduan([k], { contoh: 'Dapat diskon 50 ribu.' });
+  await assert.rejects(w.panduan([k], { contoh: 'Dapat diskon 50 persen!' }), /memuat kalimat K2 yang belum lengkap: "Diskon 50%"/);
+  await assert.rejects(w.panduan([k], { alur: [{ langkah: 'Tulis "diskon 50%"', siapa: '', lama: '' }] }), /Langkah 1 memuat/);
+});
+test('N4: nama satu kata di belakang PT dicari sebagai kata utuh, di tautan tetap di mana pun', async () => {
+  for (const [nama, bebas, kena] of [['PT Maju', 'Kemajuan proyek', 'Kasir Maju'], ['CV Karya', 'Hasil karyaku', 'Admin Karyanya'], ['UD Jaya', 'Kota Jayapura', 'Toko Jaya']]) {
+    const r = await klien(nama, { masalah: bebas, batasan: kena });
+    assert.deepEqual(letakNama(r, []), ['Batasan'], nama);
+    assert.match(sebagianNama(r, []).join(), /^Masalah/, nama);
+  }
+  assert.deepEqual(letakNama(await klien('PT Sinarmas', { tautan: 'https://promosinarmasku.example/' }), []), ['Tautan demo']);
+  for (const nama of ['Roti Maju Group', 'Roti Maju Indonesia', 'Roti Maju Bakery', 'PT Roti Maju Nusantara Tbk']) assert.deepEqual(letakNama(await klien(nama, { tautan: 'https://roti-maju.example/' }), []), ['Tautan demo'], nama);
+});
+test('N5: persen di dalam keterangan satuan bukan satuan persen; "prosen" satuan persen', () => {
+  const h = (satuan) => ({ nama: 'X', sebelum: 8000, sesudah: 3000, satuan });
+  assert.equal(tulisSelisih(h('rupiah (diskon 10%)')), 'turun 62,5% (5 rupiah (diskon 10%))');
+  assert.equal(tulisSelisih(h('prosen')), 'turun 5 poin persen');
+  assert.equal(tulisSelisih(h('pembeli (%)')), 'turun 5 poin persen');
 });
